@@ -173,7 +173,8 @@ def norm_nombre(s):
 
 def norm_email(s):
     # sin CR/LF/espacios internos (defensa contra header injection en emails)
-    return "".join((s or "").split())
+    from email_fix import fix_email
+    return fix_email("".join((s or "").split()))[0]  # corrige typos (.con, gmail.com.uy…)
 
 
 def norm_tel(s):
