@@ -1,6 +1,6 @@
 """Corrige typos de email en dominios públicos. fix_email(raw) -> (email, corregido)."""
 PUBLIC = ("gmail", "hotmail", "outlook", "yahoo", "icloud", "protonmail")
-FORCE_COM = {"gmail", "icloud"}  # único TLD real: .com (protonmail.ch existe)
+FORCE_COM = {"gmail"}  # único TLD real: .com (protonmail.ch e icloud.* no se fuerzan)
 REAL_NEAR = {"mail", "email", "ymail", "gmil"}  # dominios reales a distancia 1 de uno público
 TLD_TYPOS = {"con", "comm", "cim", "vom", "xom", "ocm", "cmo", "coom", "cpm", "clm", "c0m", "coml"}
 
@@ -17,6 +17,8 @@ def _dist(a, b):  # Damerau-Levenshtein (transposición cuenta 1)
 
 def fix_email(raw):
     e = raw.strip()
+    if len(e) > 254:  # no procesar entradas gigantes; que valide el schema
+        return e, e != raw
     if e.count("@") != 1:
         return e, e != raw
     local, dom = e.split("@")

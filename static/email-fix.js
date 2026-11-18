@@ -1,6 +1,6 @@
 // Corrige typos de email en dominios públicos. fixEmail(raw) -> {email, corrected}
 const PUBLIC = ["gmail", "hotmail", "outlook", "yahoo", "icloud", "protonmail"];
-const FORCE_COM = new Set(["gmail", "icloud"]); // único TLD real: .com (protonmail.ch existe)
+const FORCE_COM = new Set(["gmail"]); // único TLD real: .com (protonmail.ch e icloud.* no se fuerzan)
 const TLD_TYPOS = new Set(["con", "comm", "cim", "vom", "xom", "ocm", "cmo", "coom", "cpm", "clm", "c0m", "coml"]);
 
 function dist(a, b) { // Damerau-Levenshtein
@@ -14,6 +14,7 @@ function dist(a, b) { // Damerau-Levenshtein
 
 export function fixEmail(raw) {
   const e = raw.trim();
+  if (e.length > 254) return { email: e, corrected: e !== raw }; // que valide el schema
   const at = e.split("@");
   if (at.length !== 2) return { email: e, corrected: e !== raw };
   const parts = at[1].toLowerCase().replace(/,/g, ".").replace(/^\.+|\.+$/g, "").split(".");
