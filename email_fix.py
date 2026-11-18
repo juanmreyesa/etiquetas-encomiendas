@@ -1,7 +1,7 @@
 """Corrige typos de email en dominios públicos. fix_email(raw) -> (email, corregido)."""
 PUBLIC = ("gmail", "hotmail", "outlook", "yahoo", "icloud", "protonmail")
 FORCE_COM = {"gmail", "icloud"}  # único TLD real: .com (protonmail.ch existe)
-REAL_NEAR = {"mail", "email", "ymail"}  # dominios reales a distancia 1 de uno público
+REAL_NEAR = {"mail", "email", "ymail", "gmil"}  # dominios reales a distancia 1 de uno público
 TLD_TYPOS = {"con", "comm", "cim", "vom", "xom", "ocm", "cmo", "coom", "cpm", "clm", "c0m", "coml"}
 
 

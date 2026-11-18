@@ -19,7 +19,7 @@ export function fixEmail(raw) {
   const parts = at[1].toLowerCase().replace(/,/g, ".").replace(/^\.+|\.+$/g, "").split(".");
   if (parts.length <= 2 || (parts.length === 3 && parts[1] === "com")) { // nunca subdominios propios
     let label = parts[0];
-    if (!PUBLIC.includes(label) && !["mail", "email", "ymail"].includes(label) && label.length >= 4) label = PUBLIC.find((p) => dist(label, p) === 1) ?? label;
+    if (!PUBLIC.includes(label) && !["mail", "email", "ymail", "gmil"].includes(label) && label.length >= 4) label = PUBLIC.find((p) => dist(label, p) === 1) ?? label;
     if (PUBLIC.includes(label)) {
       let suffix = parts.slice(1).join(".");
       if (FORCE_COM.has(label) || suffix === "" || TLD_TYPOS.has(suffix.split(".").pop())) suffix = "com";
@@ -39,7 +39,8 @@ export function installEmailFix() {
     const el = ev.target;
     if (!(el instanceof HTMLInputElement) || !el.matches(SEL) || !el.value) return;
     // Login: no tocar (el email guardado podría ser el 'incorrecto'). Opt-out manual: data-no-email-fix.
-    if (el.dataset.noEmailFix != null || el.form?.querySelector('input[autocomplete="current-password"]')) return;
+    if (el.dataset.noEmailFix != null || el.form?.querySelector('input[autocomplete="current-password"]') ||
+      (el.form?.querySelector('input[type="password"]') && !el.form.querySelector('input[autocomplete="new-password"]'))) return;
     const { email, corrected } = fixEmail(el.value);
     if (!corrected) return;
     const before = el.value.trim();
