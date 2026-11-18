@@ -35,8 +35,7 @@ export function fixEmail(raw) {
 // Al salir del campo: corrige el valor, avisa debajo y dispara 'input' para que React/antd se enteren.
 export function installEmailFix() {
   const SEL = 'input[type="email"],input[id$="email" i],input[name$="email" i],input[id$="_email" i]';
-  const onOut = (ev) => {
-    const el = ev.target;
+  const fix = (el) => {
     if (!(el instanceof HTMLInputElement) || !el.matches(SEL) || !el.value) return;
     // Login: no tocar (el email guardado podría ser el 'incorrecto'). Opt-out manual: data-no-email-fix.
     if (el.dataset.noEmailFix != null || el.form?.querySelector('input[autocomplete="current-password"]') ||
@@ -56,7 +55,14 @@ export function installEmailFix() {
     el.insertAdjacentElement("afterend", note);
     el.addEventListener("input", () => note.remove(), { once: true });
   };
+  const onOut = (ev) => fix(ev.target);
+  // Enter con el foco todavía en el campo: no hay focusout, corregimos al enviar.
+  const onSubmit = (ev) => ev.target instanceof HTMLFormElement && ev.target.querySelectorAll(SEL).forEach(fix);
   document.addEventListener("focusout", onOut, true);
-  return () => document.removeEventListener("focusout", onOut, true);
+  document.addEventListener("submit", onSubmit, true);
+  return () => {
+    document.removeEventListener("focusout", onOut, true);
+    document.removeEventListener("submit", onSubmit, true);
+  };
 }
 installEmailFix();
