@@ -1,0 +1,8 @@
+[Unit]
+Description=Pedido de limpieza de cabezal desde la app de etiquetas
+
+[Path]
+PathExists=/opt/etiquetas/data/limpiar-cabezal
+
+[Install]
+WantedBy=multi-user.target

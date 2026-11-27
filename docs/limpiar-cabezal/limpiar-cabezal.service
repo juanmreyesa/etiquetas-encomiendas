@@ -1,0 +1,6 @@
+[Unit]
+Description=Limpieza de cabezal Epson (escpr-maint)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/limpiar-cabezal.sh

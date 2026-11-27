@@ -817,6 +817,18 @@ def admin_test_email():
     return redirect(url_for("admin"))
 
 
+# ponytail: la app no toca el USB; deja un archivo-flag en data/ y un
+# systemd .path del host corre el mantenimiento (ver docs/limpiar-cabezal/)
+LIMPIEZA_FLAG = os.path.join(os.path.dirname(db.DB_PATH) or ".", "limpiar-cabezal")
+
+
+@app.route("/admin/limpiar-cabezal", methods=["POST"])
+def admin_limpiar_cabezal():
+    open(LIMPIEZA_FLAG, "w").close()
+    flash(tr("flash.head_clean_sent"), "ok")
+    return redirect(url_for("admin"))
+
+
 @app.route("/admin/logo")
 def brand_logo():
     name = (db.get_setting("logo") or "").strip()

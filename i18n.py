@@ -219,6 +219,7 @@ TRANSLATIONS = {
         "check.notify_on_dispatch": "Avisar cuando se marca despachado (adjunta el ticket)",
         "btn.save_settings": "Guardar configuración",
         "btn.test_email": "Enviar email de prueba",
+        "btn.head_clean": "Limpiar cabezal de la impresora",
 
         # --- flashes ---
         "flash.name_required": "El nombre del destinatario es obligatorio.",
@@ -246,6 +247,7 @@ TRANSLATIONS = {
         "flash.email_sent": "Email de aviso enviado al receptor.",
         "flash.email_failed": "No se pudo enviar el email: {msg}",
         "flash.test_email_ok": "Email de prueba enviado a {to}.",
+        "flash.head_clean_sent": "Limpieza pedida. Hace ruido ~2 min; las etiquetas esperan en cola.",
         "flash.test_email_no_addr": "Cargá un usuario/From para el email de prueba.",
 
         # --- PDF (labels) ---
@@ -471,6 +473,7 @@ TRANSLATIONS = {
         "check.notify_on_dispatch": "Notify when marked dispatched (attaches the receipt)",
         "btn.save_settings": "Save settings",
         "btn.test_email": "Send test email",
+        "btn.head_clean": "Clean printer head",
 
         "flash.name_required": "Recipient name is required.",
         "flash.name_required_generic": "Name is required.",
@@ -497,6 +500,7 @@ TRANSLATIONS = {
         "flash.email_sent": "Notification email sent to the recipient.",
         "flash.email_failed": "Could not send the email: {msg}",
         "flash.test_email_ok": "Test email sent to {to}.",
+        "flash.head_clean_sent": "Cleaning requested. ~2 min of noise; labels wait in the queue.",
         "flash.test_email_no_addr": "Set an SMTP user/From for the test email.",
 
         "pdf.title": "PARCEL",
