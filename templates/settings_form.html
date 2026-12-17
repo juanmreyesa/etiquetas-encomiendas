@@ -137,7 +137,9 @@
   <button type="submit" class="btn">{{t "btn.test_email"}}</button>
 </form>
 
+{{if eq .s.head_clean_button "1"}}
 <form method="post" action="/admin/limpiar-cabezal" class="test-email">
   <button type="submit" class="btn">{{t "btn.head_clean"}}</button>
 </form>
+{{end}}
 {{end}}

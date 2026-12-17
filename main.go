@@ -330,6 +330,17 @@ func main() {
 	if err := initDB(); err != nil {
 		log.Fatal(err)
 	}
+	if len(os.Args) > 1 && os.Args[1] == "export-config" {
+		b, err := exportarConfig()
+		if err != nil {
+			log.Fatal(err)
+		}
+		os.Stdout.Write(append(b, '\n'))
+		return
+	}
+	if err := aplicarConfig(); err != nil {
+		log.Fatal(err)
+	}
 	secretKey = []byte(sessionSecret())
 	cargarPlantillas()
 	registrarRutas()
@@ -530,8 +541,12 @@ func registrarRutas() {
 	route("POST /admin", adminGuardar)
 	route("POST /admin/test-email", adminTestEmail)
 	// ponytail: la app no toca el USB; deja un archivo-flag en data/ y un
-	// systemd .path del host corre el mantenimiento (ver docs/limpiar-cabezal/)
+	// servicio del host (p. ej. un systemd .path) corre el mantenimiento.
 	route("POST /admin/limpiar-cabezal", func(c *ctx) {
+		if !getBool("head_clean_button") {
+			http.NotFound(c.w, c.r)
+			return
+		}
 		os.WriteFile(filepath.Join(dataDir, "limpiar-cabezal"), nil, 0o644)
 		c.flash("ok", c.t("flash.head_clean_sent"))
 		c.redirect("/admin")

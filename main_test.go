@@ -236,3 +236,33 @@ func TestPasaporteNoEsCedula(t *testing.T) {
 		t.Fatalf("editar guardó %q", got)
 	}
 }
+
+func TestArchivoConfig(t *testing.T) {
+	ruta := filepath.Join(t.TempDir(), "config.json")
+	t.Setenv("ETIQUETAS_CONFIG", ruta)
+	os.WriteFile(ruta, []byte(`{"settings": {"printer": "Cola_X", "regions": ["Norte", "Sur"],
+		"smtp_password": "s3creta", "head_clean_button": true, "timezone_offset": -5},
+		"remitentes": [{"nombre": "ana  GOMEZ", "celular": "099 1", "es_default": true, "smtp_password": "x"}]}`), 0o600)
+	if err := aplicarConfig(); err != nil {
+		t.Fatal(err)
+	}
+	if getSetting("printer") != "Cola_X" || !getBool("head_clean_button") || getSetting("timezone_offset") != "-5" ||
+		strings.Join(getRegions(), ",") != "Norte,Sur" || dec(getSetting("smtp_password")) != "s3creta" ||
+		getSetting("smtp_password") == "s3creta" {
+		t.Fatalf("settings: %v", allSettings())
+	}
+	if r := remitenteDefault(); r.S("nombre") != "Ana Gomez" || dec(r.S("smtp_password")) != "x" {
+		t.Fatalf("remitente: %v", r)
+	}
+	if err := aplicarConfig(); err != nil || len(query("SELECT id FROM remitentes WHERE nombre='Ana Gomez'")) != 1 {
+		t.Fatal("reaplicar duplica el remitente")
+	}
+	b, _ := exportarConfig()
+	if !strings.Contains(string(b), `"printer": "Cola_X"`) || !strings.Contains(string(b), `"s3creta"`) {
+		t.Fatalf("export: %s", b)
+	}
+	os.WriteFile(ruta, []byte(`{"settings": {"printr": "typo"}}`), 0o600)
+	if aplicarConfig() == nil {
+		t.Fatal("clave con typo aceptada")
+	}
+}

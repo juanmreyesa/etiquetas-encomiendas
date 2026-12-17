@@ -86,6 +86,12 @@ Marca (nombre, logo, colores), idioma por defecto, zona horaria, región de orig
 validación de documento, lista de regiones y agencias, impresora, URL base (para el
 QR) y SMTP. Los valores por defecto son un preset de Uruguay; cambialos a gusto.
 
+**Archivo de configuración (opcional).** Si existe `data/config.json` (o la ruta en
+`ETIQUETAS_CONFIG`), se aplica en cada arranque y gana sobre `/admin` para las claves
+que trae; los remitentes se actualizan por nombre. Ver `config.example.json`. Para
+generarlo desde una instalación existente: `docker exec etiquetas etiquetas
+export-config > data/config.json` (incluye las contraseñas SMTP en claro: `chmod 600`).
+
 ### Notas
 - La impresión en gris usa `-o Ink=MONO` (algunos drivers, p. ej. `escpr`, ignoran el
   estándar `print-color-mode`).
@@ -127,6 +133,12 @@ uses the host CUPS mounted at `/run/cups`; set the queue name in `/admin`.
 Brand (name, logo, colors), default language, time zone, origin region, ID
 validation, region and agency lists, printer, base URL (for the QR) and SMTP.
 Defaults ship as a Uruguay preset — change them freely.
+
+**Config file (optional).** If `data/config.json` exists (or the path in
+`ETIQUETAS_CONFIG`), it is applied on every start and wins over `/admin` for the keys
+it contains; senders are upserted by name. See `config.example.json`. To generate one
+from an existing install: `docker exec etiquetas etiquetas export-config >
+data/config.json` (it includes SMTP passwords in clear text: `chmod 600`).
 
 ### Notes
 - Grayscale printing uses `-o Ink=MONO` (some drivers, e.g. `escpr`, ignore the

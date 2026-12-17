@@ -111,6 +111,8 @@ var defaultSettings = map[string]string{
 	"notify_on_print":    "1",
 	"notify_on_dispatch": "1",
 	"auth_password_hash": "",
+	// botón que deja data/limpiar-cabezal para que un servicio del host limpie el cabezal
+	"head_clean_button": "0",
 }
 
 const schema = `

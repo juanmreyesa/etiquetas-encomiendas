@@ -1,0 +1,17 @@
+{
+  "settings": {
+    "brand_name": "Mi Tienda",
+    "printer": "Mi_Impresora",
+    "base_url": "http://192.0.2.10:8088",
+    "origin_region": "Montevideo",
+    "smtp_enabled": true,
+    "smtp_host": "smtp.example.com",
+    "smtp_user": "envios@example.com",
+    "smtp_password": "cambiame",
+    "smtp_from": "envios@example.com",
+    "head_clean_button": false
+  },
+  "remitentes": [
+    {"nombre": "Mi Tienda", "celular": "099 000 000", "localidad": "Montevideo", "es_default": true}
+  ]
+}
