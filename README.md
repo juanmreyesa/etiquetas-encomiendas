@@ -6,7 +6,7 @@
 ![i18n](https://img.shields.io/badge/i18n-es%20%C2%B7%20en-127C66)
 ![PRs welcome](https://img.shields.io/badge/PRs-welcome-brightgreen)
 
-[Español](#español) · [English](#english)
+[Español](#instalación) · [English](#english)
 
 Self-hosted web app to create and print **parcel/shipping labels** (A4 PDF) from
 your phone or desktop, with a printable QR, an address book, dispatch tracking
@@ -50,111 +50,221 @@ national-ID check digit) that you can edit or replace.
 
 ---
 
-## Español
+## Instalación
 
-### Funciones
-- Alta de envíos con **remitente seleccionable** (CRUD, con logo opcional por
-  remitente) y destinatario (documento, celular, email, región, localidad,
-  agencia/domicilio). Los nombres se normalizan a Mayúsculas Iniciales y el
-  documento/celular a sólo dígitos.
-- **Etiqueta PDF** con QR opcional, banner *PAGA DESTINO*, línea de
-  firma y el logo del remitente. Formato en escala de grises (el logo va a color).
-- Impresión directa vía `lp` (CUPS) o descarga del PDF.
+Pasos pensados para seguirse tal cual (por una persona o por un agente). Cada uno
+tiene cómo verificar que salió bien.
+
+### Requisitos
+- Linux con **Docker** y el plugin **compose** (`docker compose version` responde).
+- **CUPS** en el host con la impresora ya agregada (`lpstat -p` la lista). Sin CUPS
+  la app funciona igual, pero solo genera el PDF (botón «Solo PDF»).
+- Puerto libre en el host (8088 por defecto).
+
+### Pasos
+```bash
+git clone https://github.com/juanmreyesa/etiquetas-encomiendas.git
+cd etiquetas-encomiendas
+
+# 1. La carpeta de datos tiene que existir y ser del usuario que corre la app.
+#    Si la crea Docker queda de root y la app no puede escribir la base.
+mkdir -p data
+
+# 2. (Opcional) Ajustes del host. Sin .env todo usa los defaults.
+cp .env.example .env
+#    Editar .env: APP_UID/APP_GID = salida de `id -u` / `id -g`,
+#    PRINTER = nombre exacto de la cola (`lpstat -p`), BASE_URL = URL con la que
+#    se llega desde el celular (ej. http://192.168.1.50:8088; va en el QR).
+
+# 3. Construir y levantar (la primera vez tarda: compila Go; en una Raspberry Pi ~13 min).
+docker compose up -d --build
+
+# 4. Verificar
+curl -s http://localhost:8088/health     # → {"printer":"...","status":"ok"}
+docker logs etiquetas                    # → "escuchando en :8000 (base /data/etiquetas.db)"
+```
+
+### Primer uso
+1. Abrir `http://<host>:8088/admin/remitentes` y crear **al menos un remitente**
+   (sin remitente no se pueden crear envíos). O cargarlo por `data/config.json`
+   (ver abajo).
+2. En `/admin` revisar impresora, URL base, regiones/agencias y, si se quieren avisos
+   por email, el SMTP (botón «Enviar email de prueba»).
+3. Crear un envío en `/` con «Solo PDF» para ver la etiqueta, y después uno con
+   «Imprimir» para probar la impresora.
+
+### Sin Docker
+Requiere Go 1.26+ y `lp` (paquete `cups-client`).
+```bash
+go build -o etiquetas .
+mkdir -p data && ETIQUETAS_DB=./data/etiquetas.db ADDR=:8088 ./etiquetas
+```
+
+### Actualizar
+```bash
+git pull && docker compose up -d --build
+```
+La base se migra sola al arrancar (cambios idempotentes, no borra datos). Todo el
+estado está en `data/`: no se toca al actualizar.
+
+### Backup
+Copiar la carpeta `data/` entera: `etiquetas.db` (SQLite), `tickets/` (fotos),
+`logos/`, `session.key` y `config.json` si existe. Sin `session.key` (o sin la
+`ETIQUETAS_SECRET` que se haya usado) las contraseñas SMTP guardadas no se pueden
+leer y hay que volver a cargarlas.
+
+## Configuración
+
+Hay tres capas; la de más abajo gana:
+
+| Capa | Dónde | Cuándo se aplica |
+|---|---|---|
+| Variables de entorno | `.env` / `docker-compose.yml` | Solo como valor inicial de `printer` y `base_url` |
+| Pantalla de configuración | `/admin`, `/admin/remitentes` | Al guardar; queda en la base |
+| Archivo | `data/config.json` (o la ruta en `ETIQUETAS_CONFIG`) | En **cada arranque**, pisa lo de `/admin` en las claves que trae |
+
+Usá el archivo si querés tener la configuración de una instalación versionada o
+reproducible. Lo que esté en el archivo **no se puede cambiar desde `/admin`** (vuelve
+al valor del archivo al reiniciar).
+
+### Variables de entorno
+
+| Variable | Default | Para qué |
+|---|---|---|
+| `APP_UID` / `APP_GID` | `1000` | Usuario del contenedor (dueño de `./data`). Solo compose |
+| `PORT` | `8088` | Puerto del host. Solo compose |
+| `PRINTER` | vacío | Cola de CUPS inicial; vacío = impresora por defecto de CUPS |
+| `BASE_URL` | `http://localhost:8088` | URL inicial del QR de la etiqueta |
+| `SECRET_KEY` | vacío | Firma de la cookie de sesión. Vacío = se genera `data/session.key` |
+| `ETIQUETAS_SECRET` | vacío | Cifra las contraseñas SMTP en la base. Vacío = usa `SECRET_KEY` o `session.key`. **No cambiarla con contraseñas cargadas** |
+| `ETIQUETAS_DB` | `/data/etiquetas.db` | Ruta de la base |
+| `ETIQUETAS_CONFIG` | `data/config.json` | Ruta del archivo de configuración. Si se define y no existe, la app no arranca |
+| `ADDR` | `:8000` | Dirección donde escucha dentro del contenedor |
+| `CUPS_SERVER` | — | Imprimir por IPP a otro host en vez del socket montado |
+
+### `data/config.json`
+Ejemplo completo en [`config.example.json`](config.example.json). Formato:
+```json
+{
+  "settings":   { "printer": "Mi_Impresora", "smtp_enabled": true },
+  "remitentes": [ { "nombre": "Mi Tienda", "celular": "099 000 000", "es_default": true } ]
+}
+```
+- Una clave desconocida o mal escrita **frena el arranque** con el nombre en el log
+  (`docker logs etiquetas`).
+- Los remitentes se buscan por nombre: si existe se actualiza, si no se crea. Los que
+  no están en el archivo no se tocan ni se borran.
+- Las contraseñas van en claro en el archivo y se guardan cifradas en la base:
+  `chmod 600 data/config.json`.
+- Para armarlo desde una instalación que ya está andando:
+  `docker exec etiquetas etiquetas export-config > data/config.json` (exporta solo lo
+  que difiere de los defaults).
+
+**Claves de `settings`:**
+
+| Clave | Default | Valores |
+|---|---|---|
+| `brand_name` | `Encomiendas` | Nombre en el encabezado |
+| `language` | `es` | `es`, `en` (o cualquier idioma agregado en `i18n.json`) |
+| `timezone_offset` | `-3` | Horas respecto a UTC |
+| `origin_region` | `Montevideo` | Región del remitente; se bloquean envíos a esa región. Vacío = sin bloqueo |
+| `id_validation` | `uy_ci` | `uy_ci` (dígito verificador de cédula uruguaya, solo avisa) o `none` |
+| `printer` | `$PRINTER` | Cola de CUPS |
+| `base_url` | `$BASE_URL` | URL del QR |
+| `color_primary`, `color_primary_deep`, `color_accent` | paleta verde/dorado | `#RRGGBB` |
+| `logo` | vacío | Nombre de un PNG en `data/logos/` (o subirlo en `/admin`) |
+| `regions`, `agencies` | preset Uruguay | Lista JSON de textos |
+| `smtp_enabled` | `false` | Avisos por email al destinatario |
+| `smtp_host`, `smtp_port`, `smtp_security` | —, `587`, `starttls` | `starttls`, `ssl` o `none` |
+| `smtp_user`, `smtp_password`, `smtp_from` | vacío | Cuenta saliente global |
+| `notify_on_print`, `notify_on_dispatch` | `true` | Cuándo se avisa |
+| `head_clean_button` | `false` | Muestra un botón en `/admin` que crea `data/limpiar-cabezal`, para que un servicio del host (ej. un `systemd.path`) haga la limpieza de cabezal |
+
+**Campos de cada remitente:** `nombre` (obligatorio), `celular`, `localidad`, `logo`
+(PNG en `data/logos/`), `es_default`, y opcionalmente una cuenta de correo propia:
+`email_from`, `smtp_user`, `smtp_password` (usa host/puerto del SMTP global).
+
+## Problemas comunes
+
+| Síntoma | Causa / solución |
+|---|---|
+| El contenedor se reinicia y el log dice `unable to open database file (14)` | `./data` no existe o es de root (la creó Docker): `sudo chown -R $(id -u):$(id -g) data && docker compose up -d` |
+| Imprimir da «The printer or class does not exist» | `PRINTER`/`printer` no coincide con `lpstat -p`, o CUPS no corre en el host (`systemctl status cups`) |
+| Imprime a color aunque se pidió gris | Se manda `-o Ink=MONO` y `print-color-mode=monochrome`; si el driver no respeta ninguno, configurarlo en CUPS |
+| El QR abre `localhost` en el celular | Poner la IP/host real en `base_url` |
+| No llegan los emails | `smtp_enabled` en `true` y probar con «Enviar email de prueba» en `/admin`; el destinatario tiene que tener email |
+| La app no arranca tras editar `config.json` | El log nombra la clave inválida o el error de JSON |
+| Cambios en `/admin` que «vuelven solos» al reiniciar | Esa clave está en `data/config.json` |
+
+## Seguridad
+Pensada para una LAN privada. Se puede poner una contraseña única en `/admin > Acceso`
+(vacía = abierta). No la expongas a internet sin HTTPS adelante (Caddy, nginx, etc.).
+
+## Funciones
+- Alta de envíos con **remitente seleccionable** (con logo opcional) y destinatario
+  (documento, celular, email, región, localidad, agencia/domicilio). Nombres a
+  Mayúsculas Iniciales; documento y celular normalizados.
+- **Etiqueta PDF A4** con QR opcional, banner *PAGA DESTINO*, línea de firma y logo
+  del remitente; formato en gris (el logo va a color).
+- Impresión directa por `lp` (CUPS) o descarga del PDF.
 - **Histórico** con búsqueda, reimpresión, duplicado, borrado y **export CSV**.
 - **Agenda de destinatarios** con autocompletado por documento/celular.
-- **Despacho**: marcar como despachado y adjuntar **foto del ticket**.
-- **Notificaciones por email** al receptor (si tiene email): al crear el envío
-  (primera impresión, no en reimpresiones) y al despachar (adjunta la foto del
-  ticket). Opcional, por SMTP. Cada remitente puede tener su **propia cuenta
-  saliente** (From + usuario/clave SMTP); si no, usa la cuenta global.
-- **Modo oscuro** y **bilingüe** (es/en), conmutables desde el encabezado.
-- Marca y paleta configurables; **guard de origen** opcional (no enviar al mismo
-  departamento que el remitente) y **validación de documento** pluggable.
+- **Despacho** con **foto del ticket** (se achica en el navegador antes de subir).
+- **Avisos por email** al destinatario al crear el envío y al despacharlo (con la foto).
+- **Modo oscuro** y **es/en**, conmutables desde el encabezado.
 
-### Correr
+## Desarrollo
 ```bash
-cp .env.example .env      # editá SECRET_KEY
-docker compose up -d --build
-# http://localhost:8088
+go test ./...      # usa una base temporal y un `lp` falso: no imprime ni toca data/
+go vet ./...
 ```
-Ajustá `user:` en `docker-compose.yml` a tu uid/gid (`id -u` / `id -g`) para que
-`./data` quede de tu propiedad. La impresión usa el CUPS del host montado en
-`/run/cups`; en `/admin` configurá el nombre de la cola.
 
-### Configuración (`/admin`)
-Marca (nombre, logo, colores), idioma por defecto, zona horaria, región de origen,
-validación de documento, lista de regiones y agencias, impresora, URL base (para el
-QR) y SMTP. Los valores por defecto son un preset de Uruguay; cambialos a gusto.
+| Archivo | Qué tiene |
+|---|---|
+| `main.go` | Rutas HTTP, sesión, impresión |
+| `db.go` | Esquema SQLite, migraciones, settings y defaults |
+| `config.go` | `data/config.json` y `export-config` |
+| `label.go` | PDF de la etiqueta y QR |
+| `mail.go` | Envío SMTP |
+| `util.go` | i18n, cifrado (Fernet), hashes, normalización de imágenes y emails |
+| `templates/`, `static/` | HTML (`html/template`), CSS y JS; embebidos en el binario |
+| `i18n.json` | Textos por idioma |
 
-**Archivo de configuración (opcional).** Si existe `data/config.json` (o la ruta en
-`ETIQUETAS_CONFIG`), se aplica en cada arranque y gana sobre `/admin` para las claves
-que trae; los remitentes se actualizan por nombre. Ver `config.example.json`. Para
-generarlo desde una instalación existente: `docker exec etiquetas etiquetas
-export-config > data/config.json` (incluye las contraseñas SMTP en claro: `chmod 600`).
+**Agregar un idioma:** copiar el bloque `es` de `i18n.json` a una clave nueva (ej. `pt`),
+traducir los valores y agregarlo en `names`. Aparece en el selector; el PDF y los emails
+lo siguen.
 
-### Notas
-- La impresión en gris usa `-o Ink=MONO` (algunos drivers, p. ej. `escpr`, ignoran el
-  estándar `print-color-mode`).
-- Sin autenticación: pensada para una LAN privada. Si la exponés, poné un proxy con
-  auth delante.
+**Stack:** Go (un binario estático) · SQLite (`modernc.org/sqlite`, sin cgo) ·
+`go-pdf/fpdf` · `skip2/go-qrcode` · `disintegration/imaging` · Docker.
 
 ---
 
 ## English
 
-### Features
-- Shipments with a **selectable sender** (CRUD, optional per-sender logo) and a
-  recipient (ID, phone, email, region, locality, agency/home). Names are
-  normalized to Title Case and ID/phone to digits only.
-- **PDF label** with optional QR, a *RECIPIENT PAYS* banner, a
-  signature line and the sender's logo. Grayscale layout (logo keeps color).
-- Direct printing via `lp` (CUPS) or PDF download.
-- **History** with search, reprint, duplicate, delete and **CSV export**.
-- **Recipient address book** with autocomplete by ID/phone.
-- **Dispatch**: mark as dispatched and attach a **receipt photo**.
-- **Email notifications** to the recipient (when an email is set): when the
-  shipment is created (first print, not on reprints) and when dispatched
-  (attaches the receipt photo). Optional, over SMTP. Each sender can have its
-  **own outgoing account** (From + SMTP user/password); otherwise the global one.
-- **Dark mode** and **bilingual** (es/en), toggled from the header.
-- Configurable brand and palette; optional **origin guard** (don't ship to the
-  sender's own region) and a pluggable **ID validation**.
+Same install steps as [Instalación](#instalación) — the commands are language-neutral:
 
-### Run
 ```bash
-cp .env.example .env      # set SECRET_KEY
+git clone https://github.com/juanmreyesa/etiquetas-encomiendas.git && cd etiquetas-encomiendas
+mkdir -p data                       # must exist and be owned by APP_UID before first start
+cp .env.example .env                # optional: APP_UID/APP_GID, PORT, PRINTER (`lpstat -p`), BASE_URL
 docker compose up -d --build
-# http://localhost:8088
+curl -s http://localhost:8088/health   # {"printer":"...","status":"ok"}
 ```
-Set `user:` in `docker-compose.yml` to your uid/gid so `./data` is yours. Printing
-uses the host CUPS mounted at `/run/cups`; set the queue name in `/admin`.
+Then create at least one sender at `/admin/remitentes` (no shipments without one) and
+review `/admin`. Requirements: Docker with the compose plugin, and CUPS on the host for
+printing (without it, PDF only).
 
-### Configuration (`/admin`)
-Brand (name, logo, colors), default language, time zone, origin region, ID
-validation, region and agency lists, printer, base URL (for the QR) and SMTP.
-Defaults ship as a Uruguay preset — change them freely.
+**Configuration layers** (later wins): env vars (initial `printer`/`base_url` only) →
+`/admin` (stored in the DB) → `data/config.json`, re-applied on **every start** and
+overriding `/admin` for the keys it contains. Senders are upserted by name; unknown keys
+stop the app with the key name in `docker logs etiquetas`. Generate one from a running
+install with `docker exec etiquetas etiquetas export-config > data/config.json`
+(SMTP passwords in clear text: `chmod 600`). Key reference: the tables above, or
+[`config.example.json`](config.example.json).
 
-**Config file (optional).** If `data/config.json` exists (or the path in
-`ETIQUETAS_CONFIG`), it is applied on every start and wins over `/admin` for the keys
-it contains; senders are upserted by name. See `config.example.json`. To generate one
-from an existing install: `docker exec etiquetas etiquetas export-config >
-data/config.json` (it includes SMTP passwords in clear text: `chmod 600`).
+**Backup** = the whole `data/` folder (keep `session.key`, or the `ETIQUETAS_SECRET` you
+set: without it stored SMTP passwords can't be decrypted). **Update** = `git pull &&
+docker compose up -d --build`; the schema migrates itself.
 
-### Notes
-- Grayscale printing uses `-o Ink=MONO` (some drivers, e.g. `escpr`, ignore the
-  standard `print-color-mode`).
-- No authentication: meant for a private LAN. If you expose it, put an
-  auth proxy in front.
-
-### Adding a language
-Edit `i18n.json`: copy the `es` block to a new key (e.g. `pt`), translate the values,
-and it shows up in the language switcher. The PDF and emails follow the language too.
-
-### Stack
-Go (one static binary, templates and assets embedded) · SQLite (`modernc.org/sqlite`, no cgo) ·
-`go-pdf/fpdf` · `skip2/go-qrcode` · `disintegration/imaging` · Docker Compose.
-
-### Tests
-```bash
-go test ./...
-```
+Meant for a private LAN; an optional single password lives in `/admin`. Put HTTPS in
+front before exposing it. Tests: `go test ./...` (temp DB, fake `lp`).

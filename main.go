@@ -328,7 +328,7 @@ func sendFile(c *ctx, path, mimetype string) {
 func main() {
 	log.SetFlags(log.LstdFlags | log.Lmsgprefix)
 	if err := initDB(); err != nil {
-		log.Fatal(err)
+		log.Fatalf("%v (¿%s existe y es escribible por uid %d? / is it writable by that uid?)", err, dataDir, os.Getuid())
 	}
 	if len(os.Args) > 1 && os.Args[1] == "export-config" {
 		b, err := exportarConfig()

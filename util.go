@@ -101,7 +101,7 @@ func fernetKey() []byte {
 		src = os.Getenv("SECRET_KEY")
 	}
 	if src == "" {
-		src = "etiquetas-encomiendas-local"
+		src = sessionSecret() // data/session.key, generada en el primer arranque
 	}
 	k := sha256.Sum256([]byte(src))
 	return k[:] // [:16] firma, [16:] cifrado
