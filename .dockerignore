@@ -1,0 +1,5 @@
+data/
+.git/
+.impeccable/
+docs/
+*.md

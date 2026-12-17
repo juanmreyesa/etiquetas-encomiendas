@@ -1,0 +1,20 @@
+# Datos en runtime (base SQLite con PII + fotos de tickets) — NUNCA subir
+data/
+
+# Binario local
+/etiquetas-encomiendas
+/etiquetas
+
+# Backups / temporales
+*.bak
+*.orig
+*.swp
+*~
+
+# Entorno / secretos
+.env
+.env.*
+!.env.example
+
+# SO
+.DS_Store

@@ -1,0 +1,60 @@
+{{define "title"}}{{if .d}}{{t "page.edit_recipient"}}{{else}}{{t "page.new_recipient"}}{{end}}{{end}}
+{{define "content"}}
+<h1>{{if .d}}{{t "page.edit_recipient"}}{{else}}{{t "page.new_recipient"}}{{end}}</h1>
+
+<form method="post" action="{{.action}}" class="card">
+  <label>{{t "field.name"}} *
+    <input name="nombre" required autofocus value="{{g .d "nombre"}}">
+  </label>
+
+  <div class="row">
+    <label>{{t "field.id_number"}}
+      <input name="cedula" inputmode="numeric" value="{{g .d "cedula"}}">
+    </label>
+    <label>{{t "field.phone"}}
+      <input name="celular" inputmode="tel" value="{{g .d "celular"}}">
+    </label>
+  </div>
+
+  <label>{{t "field.email"}}
+    <input name="email" type="email" value="{{g .d "email"}}">
+  </label>
+
+  <div class="row">
+    <label>{{t "field.region"}}
+      <select name="departamento">
+        <option value="">{{t "select.choose"}}</option>
+        {{range .regions}}
+          <option value="{{.}}" {{if eq (g $.d "departamento") .}}selected{{end}}>{{.}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>{{t "field.locality"}}
+      <input name="localidad" value="{{g .d "localidad"}}"
+             placeholder="{{t "field.locality_ph"}}">
+    </label>
+  </div>
+
+  <fieldset class="entrega">
+    <legend>{{t "legend.usual_delivery"}}</legend>
+    <label class="inline">
+      <input type="radio" name="entrega_tipo" value="agencia"
+             {{if ne (g .d "entrega_tipo") "direccion"}}checked{{end}}> {{t "delivery.agency"}}
+    </label>
+    <label class="inline">
+      <input type="radio" name="entrega_tipo" value="direccion"
+             {{if eq (g .d "entrega_tipo") "direccion"}}checked{{end}}> {{t "delivery.home"}}
+    </label>
+    <label>{{t "field.agency_or_address"}}
+      <input name="entrega_detalle" list="agencias" autocomplete="off"
+             value="{{g .d "entrega_detalle"}}">
+      <datalist id="agencias">
+        {{range .agencies}}<option value="{{.}}">{{end}}
+      </datalist>
+    </label>
+  </fieldset>
+
+  <button type="submit" class="primary">{{t "btn.save"}}</button>
+  <a class="btn" href="/destinatarios">{{t "btn.cancel"}}</a>
+</form>
+{{end}}

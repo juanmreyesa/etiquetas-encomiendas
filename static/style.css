@@ -1,0 +1,510 @@
+/* Tipografía autoalojada: la app no depende de ningún CDN para verse bien. */
+@font-face{
+  font-family:'Chivo'; font-style:normal; font-weight:400 900; font-display:swap;
+  src:url('fonts/chivo-latin.woff2') format('woff2');
+}
+@font-face{
+  font-family:'Chivo Mono'; font-style:normal; font-weight:400 600; font-display:swap;
+  src:url('fonts/chivomono-latin.woff2') format('woff2');
+}
+
+/* Chapa esmaltada: misma materia que el resto de los servicios de la casa.
+   El color de marca (--emerald/--gold) lo fija cada instalación desde la
+   configuración, así que acá sólo se define el valor por defecto. */
+:root {
+  --paper:        #E3E6E2;
+  --surface:      #F7F8F6;
+  --ink:          #171B1A;
+  --muted:        #5C6663;
+  --line:         #CCD1CB;
+  --emerald:      #127C66;
+  --emerald-deep: #0E6552;
+  --emerald-soft: #E7EEEB;
+  --gold:         #B5872E;
+  --danger:       #C33A23;
+  --danger-soft:  #F6E7E3;
+  --ok:           #1C9B4B;
+  /* Colores antes hardcodeados, ahora variables (para el modo oscuro) */
+  --header-bg:        rgba(247,248,246,.9);
+  --border-strong:    #b4bab3;
+  --remitente-border: #cfdcd7;
+  --danger-line:      #e6c4bc;
+  --ok-line:          #cbdfd7;
+  --danger-btn-hover-bg:     #f2ddd7;
+  --danger-btn-hover-border: #dcb1a6;
+  --shine:        rgba(255,255,255,.9);
+  --rail:         #b4bab3;
+  --rail-hi:      #d3d8d1;
+  --rail-lo:      #8f958d;
+  --rail-slot:    #7d837b;
+  --radius:       8px;
+  --radius-sm:    6px;
+  --shadow:       0 1px 0 rgba(23,27,26,.05), 0 2px 10px -6px rgba(23,27,26,.35);
+  --serif: "Chivo", "Segoe UI", system-ui, sans-serif;   /* display */
+  --sans:  "Chivo", "Segoe UI", system-ui, sans-serif;
+  --mono:  "Chivo Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+/* ---------------- Modo oscuro ----------------
+   Todas las diferencias de tema viven en variables. El tema sigue al navegador
+   (prefers-color-scheme) salvo que el usuario fije un override (data-theme en
+   <html>, persistido en localStorage por el toggle del header). */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --paper:        #101413;
+    --surface:      #191E1D;
+    --ink:          #E7EBE8;
+    --muted:        #95A09B;
+    --line:         #2B312F;
+    --emerald:      #2FA084;
+    --emerald-deep: #57C2A6;
+    --emerald-soft: #17302A;
+    --gold:         #D2A24C;
+    --danger:       #E2573F;
+    --danger-soft:  #331A15;
+    --ok:           #39B966;
+    --header-bg:        rgba(16,20,19,.88);
+    --border-strong:    #3A423F;
+    --remitente-border: #29453D;
+    --danger-line:      #55291F;
+    --ok-line:          #23453A;
+    --danger-btn-hover-bg:     #42201A;
+    --danger-btn-hover-border: #63332A;
+    --shine:        rgba(255,255,255,.055);
+    --rail:         #3A423F;
+    --rail-hi:      #4B534F;
+    --rail-lo:      #252B29;
+    --rail-slot:    #1B201F;
+    --shadow: 0 1px 0 rgba(0,0,0,.4), 0 6px 18px -12px #000;
+  }
+}
+:root[data-theme="dark"] {
+  --paper:        #101413;
+  --surface:      #191E1D;
+  --ink:          #E7EBE8;
+  --muted:        #95A09B;
+  --line:         #2B312F;
+  --emerald:      #2FA084;
+  --emerald-deep: #57C2A6;
+  --emerald-soft: #17302A;
+  --gold:         #D2A24C;
+  --danger:       #E2573F;
+  --danger-soft:  #331A15;
+  --ok:           #39B966;
+  --header-bg:        rgba(16,20,19,.88);
+  --border-strong:    #3A423F;
+  --remitente-border: #29453D;
+  --danger-line:      #55291F;
+  --ok-line:          #23453A;
+  --danger-btn-hover-bg:     #42201A;
+  --danger-btn-hover-border: #63332A;
+  --shine:        rgba(255,255,255,.055);
+  --rail:         #3A423F;
+  --rail-hi:      #4B534F;
+  --rail-lo:      #252B29;
+  --rail-slot:    #1B201F;
+  --shadow: 0 1px 0 rgba(0,0,0,.4), 0 6px 18px -12px #000;
+}
+
+* { box-sizing: border-box; }
+
+/* el atributo hidden debe ganar a reglas display de autor (.field-msg, etc.) */
+[hidden] { display: none !important; }
+
+html { -webkit-text-size-adjust: 100%; overflow-x: clip; }
+
+body {
+  margin: 0;
+  font-family: var(--sans);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ---------------- Header ---------------- */
+header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 13px 18px 13px 22px;
+  background: var(--header-bg);
+  backdrop-filter: saturate(140%) blur(8px);
+  border-bottom: 1px solid var(--line);
+  box-shadow: inset 0 1px 0 var(--shine);
+}
+/* barra de tensión: el color de la marca, del lado del canto */
+header::before {
+  content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 5px;
+  background: linear-gradient(180deg, var(--emerald), var(--emerald-deep));
+}
+/* el header se apoya en un riel, como los módulos de casa.lan */
+header::after {
+  content: ''; position: absolute; left: 0; right: 0; bottom: -7px; height: 6px;
+  background-image:
+    repeating-linear-gradient(90deg, var(--rail-slot) 0 7px, transparent 7px 19px),
+    linear-gradient(180deg, var(--rail-hi) 0 1px, var(--rail) 1px 4px, var(--rail-lo) 4px 6px);
+  background-size: 100% 2px, 100% 100%;
+  background-position: 0 2px, 0 0;
+  background-repeat: no-repeat;
+  opacity: .55;
+}
+.brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; }
+.brand-mark {
+  width: 16px; height: 16px; border-radius: 3px;
+  background: linear-gradient(150deg, var(--emerald) 35%, var(--emerald-deep));
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.35);
+}
+.brand-name {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 19px;
+  letter-spacing: -.02em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+nav { display: flex; flex-wrap: wrap; gap: 16px; }
+nav a {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+  text-decoration: none;
+  color: var(--muted);
+  padding: 4px 0;
+  border-bottom: 2px solid transparent;
+  transition: color .15s, border-color .15s;
+}
+nav a:hover { color: var(--ink); border-color: var(--emerald); }
+
+.brand-logo { width: 24px; height: 24px; border-radius: 6px; object-fit: contain; }
+.header-tools { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+.lang-toggle {
+  padding: 5px 10px; font-size: 12px; font-weight: 800; letter-spacing: .06em; line-height: 1;
+  border-radius: var(--radius-sm); border: 1px solid var(--line); color: var(--ink);
+  text-decoration: none; display: inline-flex; align-items: center;
+}
+.lang-toggle:hover { border-color: var(--border-strong); }
+.rem-logo-sm {
+  width: 22px; height: 22px; border-radius: 5px; object-fit: contain;
+  vertical-align: middle; margin-right: 6px;
+}
+.test-email { margin: 12px 0 0; }
+
+.tema-toggle {
+  width: auto; padding: 5px 10px; font-size: 16px; line-height: 1;
+  border-radius: var(--radius-sm); background: transparent; border: 1px solid var(--line);
+  color: var(--ink); flex-shrink: 0;
+}
+.tema-toggle:hover { border-color: var(--border-strong); }
+
+/* ---------------- Layout ---------------- */
+main {
+  max-width: 660px;
+  margin: 0 auto;
+  padding: 22px 18px 60px;
+  animation: rise .45s cubic-bezier(.2,.7,.2,1) both;
+}
+@keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+h1 {
+  font-family: var(--serif);
+  font-weight: 900;
+  font-size: 29px;
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  margin: 6px 0 20px;
+}
+h2 {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-shadow: 0 1px 0 var(--shine);
+  margin: 22px 0 8px;
+}
+
+/* ---------------- Card ---------------- */
+.card {
+  background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface) 92%, var(--paper)));
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: inset 0 1px 0 var(--shine), var(--shadow);
+}
+
+form.card label, fieldset label { display: block; margin-bottom: 16px; }
+form.card > label, fieldset > label {
+  font-weight: 600; font-size: 14px;
+}
+form.card .row { display: flex; gap: 12px; }
+form.card .row label { flex: 1; }
+
+/* ---------------- Inputs ---------------- */
+input:not([type=checkbox]):not([type=radio]):not([type=file]):not([type=color]),
+select, textarea {
+  width: 100%;
+  margin-top: 7px;
+  padding: 12px 13px;
+  font-family: var(--sans);
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--paper) 55%, var(--surface));
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.06);
+  transition: border-color .15s, box-shadow .15s;
+}
+textarea { resize: vertical; line-height: 1.4; }
+input[type=color] {
+  margin-top: 7px; width: 100%; height: 44px; padding: 4px;
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  background: var(--surface); cursor: pointer;
+}
+input::placeholder { color: #a9a294; }
+input:focus, select:focus, textarea:focus {
+  outline: none;
+  border-color: var(--emerald);
+  box-shadow: inset 0 2px 4px rgba(0,0,0,.06), 0 0 0 3px var(--emerald-soft);
+}
+select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236F665A' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  padding-right: 36px;
+}
+
+/* ---------------- Fieldsets ---------------- */
+fieldset {
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 12px 14px;
+  margin: 0 0 16px;
+}
+fieldset legend {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+  color: var(--muted);
+  padding: 0 6px;
+}
+fieldset.remitente { background: var(--emerald-soft); border-color: var(--remitente-border); }
+
+label.inline {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin: 0 18px 0 0; font-weight: 500;
+}
+label.inline input { width: auto; margin: 0; }
+input[type=radio], input[type=checkbox] { accent-color: var(--emerald); }
+
+/* Remitente preview + logo */
+.rem-preview {
+  display: flex; align-items: center; gap: 10px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--emerald-deep);
+}
+.rem-logo {
+  width: 38px; height: 38px; border-radius: 50%;
+  flex-shrink: 0;
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+/* ---------------- Checkboxes ---------------- */
+label.checkbox {
+  display: flex; align-items: center; gap: 11px;
+  font-weight: 600; font-size: 14.5px;
+  margin: 11px 0 3px;
+  cursor: pointer;
+}
+label.checkbox input {
+  width: 21px; height: 21px; margin: 0; flex-shrink: 0;
+  accent-color: var(--emerald);
+}
+.checkbox.big {
+  background: var(--danger-soft);
+  border: 1px solid var(--danger-line);
+  border-radius: 12px;
+  padding: 14px;
+  font-weight: 800;
+  letter-spacing: .06em;
+  color: var(--danger);
+  margin: 16px 0;
+}
+.checkbox.big input { width: 24px; height: 24px; accent-color: var(--danger); }
+
+/* ---------------- Buttons ---------------- */
+button, .btn {
+  display: inline-block;
+  font-family: var(--sans);
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: .04em;
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface) 88%, var(--paper)));
+  box-shadow: inset 0 1px 0 var(--shine);
+  color: var(--ink);
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  transition: transform .04s, background .15s, border-color .15s, box-shadow .15s;
+}
+button:hover, .btn:hover { border-color: var(--border-strong); }
+button:active, .btn:active { transform: translateY(1px); }
+button.primary, .btn.primary {
+  background: linear-gradient(color-mix(in srgb, var(--emerald) 88%, #fff), var(--emerald));
+  border-color: var(--emerald-deep);
+  color: #fff;
+  width: 100%;
+  text-transform: uppercase;
+  letter-spacing: .07em;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 8px 18px -12px rgba(0,0,0,.6);
+}
+button.primary:hover, .btn.primary:hover { background: var(--emerald-deep); border-color: var(--emerald-deep); }
+.btn.danger, button.danger {
+  background: var(--danger-soft); border-color: var(--danger-line); color: var(--danger);
+}
+.btn.danger:hover { background: var(--danger-btn-hover-bg); border-color: var(--danger-btn-hover-border); }
+
+.botones-envio { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 4px; }
+.botones-envio button { flex: 1; width: auto; min-width: 160px; }
+
+/* ---------------- Flash ---------------- */
+.flash {
+  padding: 13px 15px;
+  border-radius: var(--radius-sm);
+  margin-bottom: 16px;
+  font-weight: 600;
+  font-size: 14.5px;
+  border: 1px solid;
+}
+.flash.ok    { background: var(--emerald-soft); color: var(--emerald-deep); border-color: var(--ok-line); }
+.flash.error { background: var(--danger-soft); color: var(--danger); border-color: var(--danger-line); }
+
+/* ---------------- Listas ---------------- */
+ul.lista { list-style: none; padding: 0; margin: 8px 0; }
+ul.lista li { margin-bottom: 9px; }
+ul.lista a {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 12px;
+  background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface) 92%, var(--paper)));
+  box-shadow: inset 0 1px 0 var(--shine);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 13px 15px;
+  text-decoration: none;
+  color: var(--ink);
+  transition: border-color .15s, transform .04s;
+}
+ul.lista a.done { box-shadow: inset 4px 0 0 var(--emerald); }
+ul.lista a:hover { border-color: var(--emerald); }
+ul.lista a:active { transform: translateY(1px); }
+.num { font-family: var(--mono); font-weight: 600; color: var(--emerald-deep); font-variant-numeric: tabular-nums; }
+.nombre { font-weight: 700; }
+.meta { color: var(--muted); font-size: 13.5px; }
+.tag {
+  background: var(--danger); color: #fff; font-size: 11px; font-weight: 800;
+  padding: 2px 9px; border-radius: 999px; letter-spacing: .04em;
+}
+.tag.alt { background: var(--muted); }
+.tag.ok { background: var(--emerald); }
+
+/* ---------------- Buscador / export ---------------- */
+.search { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; }
+.search input { flex: 1; margin-top: 0; }
+.search button { padding: 12px 18px; }
+.search .clear {
+  padding: 11px 15px; border-radius: var(--radius-sm);
+  border: 1px solid var(--line); text-decoration: none; color: var(--muted);
+}
+.export-bar { margin: 0 0 16px; }
+.export-bar .btn { font-size: 14px; padding: 10px 16px; }
+
+/* ---------------- Detalle ---------------- */
+.detalle .banner {
+  background: var(--ink); color: var(--paper); text-align: center;
+  font-weight: 800; letter-spacing: .12em; text-transform: uppercase; font-size: 13px;
+  padding: 12px; border-radius: var(--radius-sm); margin-bottom: 14px;
+}
+.detalle .grande { font-family: var(--serif); font-size: 25px; font-weight: 900; text-transform: uppercase;
+  margin: 4px 0 14px; letter-spacing: -.02em; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 7px 16px; margin: 0; }
+dt { font-weight: 700; color: var(--muted); font-size: 13px; letter-spacing: .02em; }
+dd { margin: 0; }
+
+/* ---------------- Despacho ---------------- */
+.despacho { margin-top: 16px; }
+.despacho .estado-ok { color: var(--emerald-deep); font-weight: 700; margin: 0 0 12px; }
+.ticket-thumb { display: inline-block; margin: 4px 0 14px; }
+.ticket-thumb img {
+  max-width: 240px; max-height: 320px; display: block;
+  border-radius: 12px; border: 1px solid var(--line);
+}
+.despacho-form { margin: 0; }
+.despacho-form .file-label {
+  display: block; font-weight: 600; color: var(--muted);
+  font-size: 13.5px; margin-bottom: 12px;
+}
+.despacho-form input[type=file] { display: block; margin-top: 8px; font-size: 14px; }
+.despacho .revertir { margin: 12px 0 0; }
+
+.acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.acciones form { flex: 1; min-width: 200px; margin: 0; }
+.acciones .btn { flex: 1; min-width: 140px; }
+
+.vacio { color: var(--muted); }
+
+/* ---------------- Agenda ---------------- */
+.agenda-item {
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+  gap: 10px;
+  background: linear-gradient(var(--surface), color-mix(in srgb, var(--surface) 92%, var(--paper)));
+  box-shadow: inset 0 1px 0 var(--shine);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  padding: 13px 15px;
+}
+.ag-info { display: flex; flex-direction: column; gap: 2px; min-width: 200px; flex: 1; }
+.ag-acciones { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.ag-acciones .btn { font-size: 13.5px; padding: 9px 14px; }
+.ag-acciones form { margin: 0; }
+
+/* ---------------- Field messages ---------------- */
+.field-msg { display: block; margin-top: 6px; font-size: 13px; font-weight: 600; min-height: 1em; }
+.field-msg.ok { color: var(--ok); }
+.field-msg.warn { color: var(--gold); }
+.field-msg.hint {
+  margin: -8px 0 16px; padding: 9px 13px; border-radius: var(--radius-sm);
+  background: var(--emerald-soft); border: 1px solid var(--ok-line); color: var(--emerald-deep);
+  font-weight: 600;
+}
+
+@media (max-width: 460px) {
+  header { padding: 12px 14px; }
+  .brand-name { font-size: 18px; }
+  nav { gap: 14px; }
+  nav a { font-size: 12.5px; }
+  main { padding: 20px 14px 56px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  main { animation: none; }
+  * { transition: none !important; }
+}
+
+/* El botón Salir vive dentro de un form (POST), que no debe romper el header. */
+.header-tools .logout { display: contents; }
+.login-form { max-width: 22rem; }

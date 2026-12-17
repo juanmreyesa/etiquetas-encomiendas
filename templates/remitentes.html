@@ -1,0 +1,36 @@
+{{define "title"}}{{t "nav.senders"}}{{end}}
+{{define "content"}}
+<h1>{{t "nav.senders"}}</h1>
+
+<p class="export-bar">
+  <a class="btn primary" href="/admin/remitentes/nuevo">{{t "page.new_sender"}}</a>
+</p>
+
+{{if .remitentes}}
+<ul class="lista">
+  {{range .remitentes}}
+  <li class="agenda-item">
+    <div class="ag-info">
+      <span class="nombre">
+        {{if .logo}}<img class="rem-logo-sm" src="/admin/remitentes/{{.id}}/logo" alt="">{{end}}
+        {{.nombre}}{{if .es_default}} <span class="tag ok">★</span>{{end}}
+      </span>
+      <span class="meta">
+        {{if .celular}}{{.celular}}{{end}}
+        {{if .localidad}} · {{.localidad}}{{end}}
+      </span>
+    </div>
+    <div class="ag-acciones">
+      <a class="btn" href="/admin/remitentes/{{.id}}/editar">{{t "btn.edit"}}</a>
+      <form method="post" action="/admin/remitentes/{{.id}}/eliminar"
+            onsubmit="return confirm('{{t "confirm.delete_sender"}}')">
+        <button class="btn danger" type="submit">{{t "btn.delete"}}</button>
+      </form>
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="vacio">{{t "form.no_senders"}}</p>
+{{end}}
+{{end}}

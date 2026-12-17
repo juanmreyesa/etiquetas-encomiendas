@@ -1,0 +1,125 @@
+{{define "title"}}{{t "page.shipment_no" "n" (n5 .e.id)}}{{end}}
+{{define "content"}}
+<h1>{{t "page.shipment_no" "n" (n5 .e.id)}}</h1>
+
+<div class="card detalle">
+  {{if .e.paga_destino}}<div class="banner">« {{t "check.pays_dest"}} »</div>{{end}}
+
+  <h2>{{t "heading.sender"}}</h2>
+  <p>{{or .e.rem_nombre .s.brand_name}}{{if .e.rem_celular}} · {{t "pdf.phone_inline"}} {{.e.rem_celular}}{{end}}{{if .e.rem_localidad}} · {{.e.rem_localidad}}{{end}}</p>
+
+  <h2>{{t "heading.recipient"}}</h2>
+  <p class="grande">{{.e.dest_nombre}}</p>
+  <dl>
+    {{if .e.dest_cedula}}<dt>{{t "label.id"}}</dt><dd>{{.e.dest_cedula}}</dd>{{end}}
+    {{if .e.dest_celular}}<dt>{{t "label.phone"}}</dt><dd>{{.e.dest_celular}}</dd>{{end}}
+    {{if .e.dest_email}}<dt>{{t "label.email"}}</dt><dd>{{.e.dest_email}}</dd>{{end}}
+    {{if .e.dest_localidad}}<dt>{{t "label.locality"}}</dt><dd>{{.e.dest_localidad}}</dd>{{end}}
+    {{if .e.dest_departamento}}<dt>{{t "label.region"}}</dt><dd>{{.e.dest_departamento}}</dd>{{end}}
+    <dt>{{t "label.delivery"}}</dt>
+    <dd>{{if eq .e.entrega_tipo "agencia"}}{{t "delivery.agency"}}{{else}}{{t "delivery.home"}}{{end}}
+        {{if .e.entrega_detalle}}— {{.e.entrega_detalle}}{{end}}</dd>
+    {{if .e.contenido}}<dt>{{t "label.contents"}}</dt><dd>{{.e.contenido}}</dd>{{end}}
+  </dl>
+
+  <p class="meta">
+    {{t "meta.created"}}: {{fmt_dt .e.created_at}}
+    {{if .e.last_printed_at}} · {{t "meta.last_printed"}}: {{fmt_dt .e.last_printed_at}}{{end}}
+    {{if .e.reimpresiones}} · {{t "meta.reprints"}}: {{.e.reimpresiones}}{{end}}
+    {{if not .e.incluir_qr}} · {{t "meta.no_qr"}}{{end}}
+    {{if not .e.incluir_firma}} · {{t "meta.no_signature"}}{{end}}
+    {{if .e.gris}} · {{t "meta.grayscale"}}{{end}}
+  </p>
+</div>
+
+<div class="card despacho">
+  <h2>{{t "heading.dispatch"}}</h2>
+  {{if .e.despachado_at}}
+    <p class="estado-ok">{{t "dispatch.done" "date" (fmt_dt .e.despachado_at)}}</p>
+  {{else}}
+    <p class="meta">{{t "dispatch.pending"}}</p>
+  {{end}}
+
+  {{if .e.ticket_foto}}
+    <a class="ticket-thumb" href="/envios/{{.e.id}}/ticket" target="_blank">
+      <img src="/envios/{{.e.id}}/ticket" alt="{{t "ticket.alt"}}">
+    </a>
+  {{end}}
+
+  <form method="post" action="/envios/{{.e.id}}/despachar"
+        enctype="multipart/form-data" class="despacho-form">
+    <label class="file-label">
+      {{if .e.ticket_foto}}{{t "dispatch.change_photo"}}{{else}}{{t "dispatch.photo_optional"}}{{end}}
+      <input type="file" name="ticket" accept="image/*" capture="environment">
+    </label>
+    {{if and .e.dest_email (truthy .s.notify_on_dispatch)}}
+    <label class="check">
+      <input type="checkbox" name="sin_aviso"> {{t "dispatch.no_email"}}
+    </label>
+    {{end}}
+    <button type="submit" class="primary">
+      {{if .e.despachado_at}}{{t "dispatch.update"}}{{else}}{{t "dispatch.mark"}}{{end}}
+    </button>
+  </form>
+  <p class="field-msg" id="despacho-msg" hidden></p>
+  <a class="btn" id="despacho-guardar" hidden download="ticket_{{n5 .e.id}}.jpg">{{t "dispatch.save_photo"}}</a>
+  <script>
+  // ponytail: achica la foto en el celular (como hace el server: 1600px JPEG) y la
+  // sube por fetch, todo o nada. Si la red se corta no se marca nada y la foto no se pierde.
+  (function () {
+    var form = document.querySelector('.despacho-form');
+    var input = form.querySelector('input[name=ticket]');
+    var msg = document.getElementById('despacho-msg');
+    var guardar = document.getElementById('despacho-guardar');
+    var btn = form.querySelector('button[type=submit]');
+    function achicar(file) {
+      return createImageBitmap(file).then(function (bmp) {
+        var k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+        var c = document.createElement('canvas');
+        c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+        c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+        return new Promise(function (ok) { c.toBlob(ok, 'image/jpeg', 0.85); });
+      }).catch(function () { return file; });  // formato raro: se manda tal cual
+    }
+    form.addEventListener('submit', function (ev) {
+      var file = input.files[0];
+      if (!file) return;  // sin foto: submit normal
+      ev.preventDefault();
+      btn.disabled = true;
+      msg.hidden = false; msg.textContent = {{t "dispatch.uploading"}};
+      achicar(file).then(function (blob) {
+        guardar.href = URL.createObjectURL(blob);
+        var fd = new FormData(form);
+        fd.set('ticket', blob, 'ticket.jpg');
+        return fetch(form.action, { method: 'POST', body: fd, signal: AbortSignal.timeout(90000) });
+      }).then(function (r) {
+        if (!r.ok) throw new Error(r.status);
+        location.href = r.url;
+      }).catch(function () {
+        btn.disabled = false;
+        msg.textContent = {{t "dispatch.upload_failed"}};
+        guardar.hidden = false;
+      });
+    });
+  })();
+  </script>
+
+  {{if .e.despachado_at}}
+  <form method="post" action="/envios/{{.e.id}}/revertir-despacho" class="revertir">
+    <button type="submit" class="danger">{{t "dispatch.revert"}}</button>
+  </form>
+  {{end}}
+</div>
+
+<div class="acciones">
+  <form method="post" action="/envios/{{.e.id}}/reimprimir">
+    <button type="submit" class="primary">{{t "btn.reprint"}}</button>
+  </form>
+  <a class="btn" href="/envios/{{.e.id}}/pdf" target="_blank">{{t "btn.view_pdf"}}</a>
+  <a class="btn" href="/?duplicar={{.e.id}}">{{t "btn.duplicate"}}</a>
+  <form method="post" action="/envios/{{.e.id}}/eliminar"
+        onsubmit="return confirm('{{t "confirm.delete_shipment"}}')">
+    <button type="submit" class="btn danger">{{t "btn.delete_shipment"}}</button>
+  </form>
+</div>
+{{end}}

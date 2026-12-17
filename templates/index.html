@@ -1,0 +1,286 @@
+{{define "title"}}{{t "page.new_shipment"}}{{end}}
+{{define "content"}}
+<h1>{{t "page.new_shipment"}}</h1>
+
+<form method="post" action="/envios" class="card">
+  {{if .agendados}}
+  <label>{{t "form.choose_from_agenda"}}
+    <select onchange="if(this.value) location.href='?destinatario=' + this.value">
+      <option value="">{{t "form.agenda_placeholder"}}</option>
+      {{range .agendados}}
+        <option value="{{.id}}">{{.nombre}}{{if .cedula}} ({{.cedula}}){{end}}</option>
+      {{end}}
+    </select>
+  </label>
+  {{end}}
+
+  <fieldset class="remitente">
+    <legend>{{t "legend.sender"}}</legend>
+    {{if .remitentes}}
+    <label>{{t "field.sender"}}
+      <select id="remitente_id" name="remitente_id">
+        {{range .remitentes}}
+        <option value="{{.id}}"
+                data-nombre="{{.nombre}}"
+                data-cel="{{.celular}}"
+                data-loc="{{.localidad}}"
+                data-logo="{{if .logo}}/admin/remitentes/{{.id}}/logo{{end}}"
+                {{if $.pre}}{{if eq (g $.pre "rem_nombre") .nombre}}selected{{end}}{{else if .es_default}}selected{{end}}>
+          {{.nombre}}{{if .celular}} · {{.celular}}{{end}}
+        </option>
+        {{end}}
+      </select>
+    </label>
+    <div class="rem-preview">
+      <img class="rem-logo" id="rem-logo" alt="" hidden>
+      <span id="rem-preview-text"></span>
+    </div>
+    {{else}}
+    <p class="field-msg warn">{{t "form.no_senders"}}
+      <a href="/admin/remitentes/nuevo">＋</a></p>
+    {{end}}
+  </fieldset>
+
+  <label>{{t "field.recipient_name"}} *
+    <input id="dest_nombre" name="dest_nombre" required autofocus
+           value="{{g .pre "dest_nombre"}}">
+  </label>
+
+  <div class="row">
+    <label>{{t "field.id_number"}}
+      <input id="dest_cedula" name="dest_cedula" inputmode="numeric"
+             value="{{g .pre "dest_cedula"}}">
+      <small id="ci-msg" class="field-msg"></small>
+    </label>
+    <label>{{t "field.phone"}}
+      <input id="dest_celular" name="dest_celular" inputmode="tel"
+             value="{{g .pre "dest_celular"}}">
+    </label>
+  </div>
+  <div id="autocomplete-hint" class="field-msg hint" hidden></div>
+
+  <label>{{t "field.email"}}
+    <input id="dest_email" name="dest_email" type="email"
+           value="{{g .pre "dest_email"}}"
+           placeholder="{{t "field.email_ph"}}">
+  </label>
+
+  <div class="row">
+    <label>{{t "field.region"}}
+      <select id="dest_departamento" name="dest_departamento">
+        <option value="">{{t "select.choose"}}</option>
+        {{range .regions}}
+          <option value="{{.}}" {{if eq (g $.pre "dest_departamento") .}}selected{{end}}>{{.}}</option>
+        {{end}}
+      </select>
+    </label>
+    <label>{{t "field.dest_locality"}}
+      <input id="dest_localidad" name="dest_localidad"
+             value="{{g .pre "dest_localidad"}}"
+             placeholder="{{t "field.dest_locality_ph"}}">
+    </label>
+  </div>
+  <small id="depto-msg" class="field-msg"></small>
+
+  <fieldset class="entrega">
+    <legend>{{t "legend.delivery"}}</legend>
+    <label class="inline">
+      <input type="radio" name="entrega_tipo" value="agencia"
+             {{if or (not .pre) (eq (g .pre "entrega_tipo") "agencia")}}checked{{end}}> {{t "delivery.agency"}}
+    </label>
+    <label class="inline">
+      <input type="radio" name="entrega_tipo" value="direccion"
+             {{if eq (g .pre "entrega_tipo") "direccion"}}checked{{end}}> {{t "delivery.home"}}
+    </label>
+    <label id="detalle-label">{{t "field.agency_or_address"}}
+      <input id="entrega_detalle" name="entrega_detalle"
+             value="{{g .pre "entrega_detalle"}}"
+             placeholder="{{t "field.agency_or_address_ph"}}" autocomplete="off">
+      <datalist id="agencias">
+        {{range .agencies}}<option value="{{.}}">{{end}}
+      </datalist>
+    </label>
+  </fieldset>
+
+  <label class="checkbox">
+    <input type="checkbox" name="agendar">
+    <span>{{t "check.save_recipient"}}</span>
+  </label>
+
+  <label>{{t "field.contents"}}
+    <input name="contenido" value="{{g .pre "contenido"}}">
+  </label>
+
+  <label class="checkbox big">
+    <input type="checkbox" name="paga_destino" {{if .pre}}{{if g .pre "paga_destino"}}checked{{end}}{{else}}checked{{end}}>
+    <span>{{t "check.pays_dest"}}</span>
+  </label>
+
+  <fieldset class="opciones">
+    <legend>{{t "legend.label_options"}}</legend>
+    <label class="checkbox">
+      <input type="checkbox" name="incluir_qr" {{if g .pre "incluir_qr"}}checked{{end}}>
+      <span>{{t "check.print_qr"}}</span>
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="incluir_firma" {{if g .pre "incluir_firma"}}checked{{end}}>
+      <span>{{t "check.print_signature"}}</span>
+    </label>
+    <label class="checkbox">
+      <input type="checkbox" name="gris" {{if g .pre "gris"}}checked{{end}}>
+      <span>{{t "check.grayscale"}}</span>
+    </label>
+  </fieldset>
+
+  <div class="botones-envio">
+    <button type="submit" name="salida" value="impresora" class="primary">{{t "btn.print"}}</button>
+    <button type="submit" name="salida" value="pdf" class="btn">{{t "btn.pdf_only"}}</button>
+  </div>
+</form>
+
+{{if .recientes}}
+<h2>{{t "heading.recent"}}</h2>
+<ul class="lista">
+  {{range .recientes}}
+  <li>
+    <a href="/envios/{{.id}}"{{if .despachado_at}} class="done"{{end}}>
+      <span class="num">{{t "pdf.number"}} {{n5 .id}}</span>
+      <span class="nombre">{{.dest_nombre}}</span>
+      <span class="meta">{{if .dest_localidad}}{{.dest_localidad}} ({{.dest_departamento}}){{else}}{{.dest_departamento}}{{end}} · {{fmt_dt .created_at}}</span>
+      {{if .despachado_at}}<span class="tag ok">✓ {{t "tag.dispatched"}}</span>{{end}}
+      {{if and .paga_destino (not .despachado_at)}}<span class="tag">{{t "check.pays_dest"}}</span>{{end}}
+    </a>
+  </li>
+  {{end}}
+</ul>
+{{end}}
+
+<script>
+  const I18N = {
+    willPrintAs: {{t "js.will_print_as"}},
+    phone: {{t "pdf.phone_inline"}},
+    sameOrigin: {{t "js.same_origin_warn"}},
+    idValid: {{t "js.id_valid"}},
+    idInvalid: {{t "js.id_invalid"}},
+    fromAgenda: {{t "js.from_agenda"}},
+    agencyPh: {{t "js.agency_ph"}},
+    addressPh: {{t "js.address_ph"}},
+  };
+  const ORIGIN = {{.s.origin_region}};
+  const ID_VALIDATION = {{.s.id_validation}};
+
+  // --- Remitente: preview en vivo (con logo) ---
+  const remSel = document.getElementById('remitente_id');
+  const remPreviewText = document.getElementById('rem-preview-text');
+  const remLogo = document.getElementById('rem-logo');
+  function syncRemitente() {
+    if (!remSel) return;
+    const opt = remSel.options[remSel.selectedIndex];
+    if (!opt) return;
+    const n = opt.dataset.nombre || '';
+    const c = opt.dataset.cel || '';
+    const loc = opt.dataset.loc || '';
+    const logo = opt.dataset.logo || '';
+    const partes = [n, c ? `${I18N.phone} ${c}` : '', loc].filter(Boolean);
+    remPreviewText.textContent = `${I18N.willPrintAs} ${partes.join(' · ')}`;
+    if (logo) { remLogo.src = logo; remLogo.hidden = false; }
+    else { remLogo.hidden = true; }
+  }
+  if (remSel) { remSel.addEventListener('change', syncRemitente); syncRemitente(); }
+
+  // --- Placeholder del detalle según el tipo de entrega ---
+  const lbl = document.getElementById('detalle-label').querySelector('input');
+  function syncEntrega() {
+    const tipo = document.querySelector('input[name=entrega_tipo]:checked').value;
+    if (tipo === 'agencia') { lbl.placeholder = I18N.agencyPh; lbl.setAttribute('list', 'agencias'); }
+    else { lbl.placeholder = I18N.addressPh; lbl.removeAttribute('list'); }
+  }
+  document.querySelectorAll('input[name=entrega_tipo]').forEach(r =>
+    r.addEventListener('change', syncEntrega));
+  syncEntrega();
+
+  // --- Guard de origen (opcional): no enviar al mismo origen que el remitente ---
+  const deptoSel = document.getElementById('dest_departamento');
+  const deptoMsg = document.getElementById('depto-msg');
+  const botonesEnvio = document.querySelectorAll('.botones-envio button');
+  function syncDepto() {
+    const choca = ORIGIN && (deptoSel.value || '').trim().toLowerCase() === ORIGIN.toLowerCase();
+    if (choca) {
+      deptoMsg.textContent = I18N.sameOrigin.replace('{region}', ORIGIN);
+      deptoMsg.className = 'field-msg warn';
+    } else {
+      deptoMsg.textContent = ''; deptoMsg.className = 'field-msg';
+    }
+    botonesEnvio.forEach(b => { b.disabled = !!choca; });
+  }
+  deptoSel.addEventListener('change', syncDepto);
+  syncDepto();
+
+  // --- Validación de documento (pluggable; hoy: cédula uruguaya, no bloqueante) ---
+  function digitos(s) { return (s || '').replace(/\D/g, ''); }
+  function idValida(s) {
+    if (ID_VALIDATION === 'uy_ci') {
+      const d = digitos(s);
+      if (d.length < 7 || d.length > 8) return null;
+      const cuerpo = d.slice(0, -1).padStart(7, '0');
+      const verif = parseInt(d.slice(-1), 10);
+      const pesos = [2, 9, 8, 7, 6, 3, 4];
+      let suma = 0;
+      for (let i = 0; i < 7; i++) suma += parseInt(cuerpo[i], 10) * pesos[i];
+      return ((10 - (suma % 10)) % 10) === verif;
+    }
+    return null;  // sin validación configurada
+  }
+  const ciInput = document.getElementById('dest_cedula');
+  const ciMsg = document.getElementById('ci-msg');
+  function validarCI() {
+    const v = ciInput.value.trim();
+    const r = v ? idValida(v) : null;
+    if (r === null) { ciMsg.textContent = ''; ciMsg.className = 'field-msg'; }
+    else if (r) { ciMsg.textContent = I18N.idValid; ciMsg.className = 'field-msg ok'; }
+    else { ciMsg.textContent = I18N.idInvalid; ciMsg.className = 'field-msg warn'; }
+  }
+  ciInput.addEventListener('input', validarCI);
+
+  // --- Autocompletar por cédula o celular (agenda o envíos previos) ---
+  const celInput = document.getElementById('dest_celular');
+  const hint = document.getElementById('autocomplete-hint');
+  function setRadio(tipo) {
+    const r = document.querySelector(`input[name=entrega_tipo][value="${tipo}"]`);
+    if (r) { r.checked = true; syncEntrega(); }
+  }
+  async function autocompletar() {
+    validarCI();
+    const ced = digitos(ciInput.value);
+    const cel = digitos(celInput.value);
+    hint.hidden = true;
+    if (ced.length < 6 && cel.length < 6) return;
+    const params = new URLSearchParams();
+    if (ced) params.set('cedula', ciInput.value);
+    if (cel) params.set('celular', celInput.value);
+    try {
+      const resp = await fetch('/api/destinatario?' + params.toString());
+      const d = await resp.json();
+      if (!d.found) return;
+      const fields = {
+        dest_nombre: d.dest_nombre, dest_cedula: d.dest_cedula,
+        dest_celular: d.dest_celular, dest_localidad: d.dest_localidad,
+        dest_email: d.dest_email, entrega_detalle: d.entrega_detalle,
+      };
+      let lleno = false;
+      for (const [id, val] of Object.entries(fields)) {
+        const el = document.getElementById(id);
+        if (el && !el.value && val) { el.value = val; lleno = true; }
+      }
+      const dep = document.getElementById('dest_departamento');
+      if (dep && !dep.value && d.dest_departamento) { dep.value = d.dest_departamento; lleno = true; syncDepto(); }
+      if (d.entrega_tipo) setRadio(d.entrega_tipo);
+      validarCI();
+      if (lleno) { hint.textContent = I18N.fromAgenda; hint.hidden = false; }
+    } catch (e) { /* sin red: ignorar */ }
+  }
+  ciInput.addEventListener('change', autocompletar);
+  celInput.addEventListener('change', autocompletar);
+  validarCI();
+</script>
+{{end}}

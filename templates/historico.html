@@ -1,0 +1,37 @@
+{{define "title"}}{{t "nav.history"}}{{end}}
+{{define "content"}}
+<h1>{{t "page.history"}}</h1>
+
+<form method="get" action="/envios" class="search">
+  <input name="q" value="{{.q}}" placeholder="{{t "search.shipments_ph"}}">
+  <button type="submit">{{t "btn.search"}}</button>
+  {{if .q}}<a class="clear" href="/envios">✕</a>{{end}}
+</form>
+
+{{if .envios}}
+<p class="export-bar">
+  <a class="btn" href="/envios.csv?q={{.q}}">{{t "btn.export_csv"}}{{if .q}}{{t "export.filtered"}}{{end}}</a>
+</p>
+
+<ul class="lista">
+  {{range .envios}}
+  <li>
+    <a href="/envios/{{.id}}"{{if .despachado_at}} class="done"{{end}}>
+      <span class="num">{{t "pdf.number"}} {{n5 .id}}</span>
+      <span class="nombre">{{.dest_nombre}}</span>
+      <span class="meta">
+        {{if .dest_localidad}}{{.dest_localidad}} ({{.dest_departamento}}){{else}}{{.dest_departamento}}{{end}} ·
+        {{if eq .entrega_tipo "agencia"}}{{t "delivery.agency_short"}}{{else}}{{t "delivery.home_short"}}{{end}} ·
+        {{fmt_dt .created_at}}
+      </span>
+      {{if .despachado_at}}<span class="tag ok">✓ {{t "tag.dispatched"}}</span>{{end}}
+      {{if and .paga_destino (not .despachado_at)}}<span class="tag">{{t "check.pays_dest"}}</span>{{end}}
+      {{if .reimpresiones}}<span class="tag alt">{{t "tag.reprints" "n" .reimpresiones}}</span>{{end}}
+    </a>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="vacio">{{if .q}}{{t "empty.no_shipments_match"}}{{else}}{{t "empty.no_shipments"}}{{end}}</p>
+{{end}}
+{{end}}

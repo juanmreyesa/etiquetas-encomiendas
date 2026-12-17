@@ -1,0 +1,57 @@
+{{define "title"}}{{if .r}}{{t "page.edit_sender"}}{{else}}{{t "page.new_sender"}}{{end}}{{end}}
+{{define "content"}}
+<h1>{{if .r}}{{t "page.edit_sender"}}{{else}}{{t "page.new_sender"}}{{end}}</h1>
+
+<form method="post" action="{{.action}}" class="card" enctype="multipart/form-data">
+  <label>{{t "field.name"}} *
+    <input name="nombre" required autofocus value="{{g .r "nombre"}}">
+  </label>
+
+  <div class="row">
+    <label>{{t "field.phone"}}
+      <input name="celular" inputmode="tel" value="{{g .r "celular"}}">
+    </label>
+    <label>{{t "field.locality"}}
+      <input name="localidad" value="{{g .r "localidad"}}"
+             placeholder="{{t "field.locality_ph"}}">
+    </label>
+  </div>
+
+  <label>{{t "field.sender_logo"}}
+    <input type="file" name="logo" accept="image/*">
+  </label>
+  {{if g .r "logo"}}
+  <div class="rem-preview">
+    <img class="rem-logo" src="/admin/remitentes/{{.r.id}}/logo" alt="">
+    <label class="checkbox"><input type="checkbox" name="quitar_logo">
+      <span>{{t "check.remove_logo"}}</span></label>
+  </div>
+  {{end}}
+
+  <label class="checkbox">
+    <input type="checkbox" name="es_default" {{if g .r "es_default"}}checked{{end}}>
+    <span>{{t "check.is_default"}}</span>
+  </label>
+
+  <fieldset>
+    <legend>{{t "settings.sender_email"}}</legend>
+    <p class="meta">{{t "help.sender_email"}}</p>
+    <label>{{t "field.smtp_from"}}
+      <input name="email_from" value="{{g .r "email_from"}}"
+             placeholder="{{t "field.email_from_ph"}}">
+    </label>
+    <div class="row">
+      <label>{{t "field.smtp_user"}}
+        <input name="smtp_user" value="{{g .r "smtp_user"}}" autocomplete="off">
+      </label>
+      <label>{{t "field.smtp_password"}}
+        <input name="smtp_password" type="password" value="" autocomplete="new-password"
+               placeholder="{{if g .r "smtp_password"}}••••••••{{end}}">
+      </label>
+    </div>
+  </fieldset>
+
+  <button type="submit" class="primary">{{t "btn.save"}}</button>
+  <a class="btn" href="/admin/remitentes">{{t "btn.cancel"}}</a>
+</form>
+{{end}}

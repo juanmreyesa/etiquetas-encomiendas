@@ -1,0 +1,45 @@
+{{define "title"}}{{t "nav.recipients"}}{{end}}
+{{define "content"}}
+<h1>{{t "page.recipients"}}</h1>
+
+<form method="get" action="/destinatarios" class="search">
+  <input name="q" value="{{.q}}" placeholder="{{t "search.recipients_ph"}}">
+  <button type="submit">{{t "btn.search"}}</button>
+  {{if .q}}<a class="clear" href="/destinatarios">✕</a>{{end}}
+</form>
+
+<p class="export-bar">
+  <a class="btn primary" href="/destinatarios/nuevo">{{t "btn.new_recipient"}}</a>
+</p>
+
+{{if .destinatarios}}
+<ul class="lista">
+  {{range .destinatarios}}
+  <li class="agenda-item">
+    <div class="ag-info">
+      <span class="nombre">{{.nombre}}</span>
+      <span class="meta">
+        {{if .cedula}}{{t "list.id_prefix"}} {{.cedula}} · {{end}}
+        {{if .celular}}{{.celular}} · {{end}}
+        {{if .email}}{{.email}} · {{end}}
+        {{if .localidad}}{{.localidad}} ({{.departamento}}){{else}}{{.departamento}}{{end}}
+        {{if .entrega_detalle}}
+          · {{if eq .entrega_tipo "agencia"}}{{t "delivery.agency_short"}}{{else}}{{t "delivery.home_short"}}{{end}}: {{.entrega_detalle}}
+        {{end}}
+      </span>
+    </div>
+    <div class="ag-acciones">
+      <a class="btn primary" href="/?destinatario={{.id}}">{{t "btn.use"}}</a>
+      <a class="btn" href="/destinatarios/{{.id}}/editar">{{t "btn.edit"}}</a>
+      <form method="post" action="/destinatarios/{{.id}}/eliminar"
+            onsubmit="return confirm('{{t "confirm.delete_recipient"}}')">
+        <button class="btn danger" type="submit">{{t "btn.delete"}}</button>
+      </form>
+    </div>
+  </li>
+  {{end}}
+</ul>
+{{else}}
+<p class="vacio">{{if .q}}{{t "empty.no_recipients_match"}}{{else}}{{t "empty.no_recipients"}}{{end}}</p>
+{{end}}
+{{end}}
